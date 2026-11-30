@@ -20,5 +20,10 @@ def cargar_modelo(ruta: Path = RUTA_MODELO):
         raise FileNotFoundError("no existe porque no has ejecutado uv run entrenar")
 
     payload = joblib.load(ruta)
-
+    #print(type(payload))
+    ## si sale <class 'dict'>:
+    #print(payload.keys())
     return payload
+ 
+if __name__ == "__main__":
+    resultado = cargar_modelo()
