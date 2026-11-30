@@ -2,7 +2,7 @@
 import argparse
 import json
 import sys
-
+from pathlib import Path
 from reservas.inference import predecir
 
 
@@ -18,8 +18,17 @@ def main(argv: list[str] | None = None) -> int:
     #   escribe "Error: ..." en sys.stderr y devuelve 1. Un CLI no debe
     #   terminar con una traza de Python.
     #   Comprobacion: tests/test_cli.py
-    raise NotImplementedError("TODO: main")
 
+    path_json = Path(args.input)
+    try: 
+        with open (path_json,"r") as fichero: 
+            resultado = predecir(json.load(fichero)) #ahora fichero ya es un dict 
+            print(json.dumps(resultado))
+            return 0
+    except (json.JSONDecodeError,OSError ,ValueError) as error: 
+
+        print(f"Error: {error}", file=sys.stderr)   
+        return 1 
 
 if __name__ == "__main__":
     sys.exit(main())
