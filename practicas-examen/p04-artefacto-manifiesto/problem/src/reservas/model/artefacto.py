@@ -36,10 +36,14 @@ class Manifiesto(BaseModel):
     #   metricas (diccionario de str a float) y version_sklearn.
     #   Pydantic convertira la fecha ISO del JSON en datetime al leerlo.
     #   Comprobacion: tests/test_artefacto.py::test_manifiesto_*
-    pass
+    version_modelo : str 
+    fecha_entrenamiento : datetime 
+    variables : list[str]
+    metricas : dict[str,float]
+    version_sklearn : str 
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True) #inmutable 
 class Artefacto:
     """Modelo cargado junto con su manifiesto (HECHO)."""
 
@@ -57,7 +61,19 @@ def guardar_artefacto(
     #   Construye un Manifiesto y escribelo con model_dump_json(indent=2):
     #   asi el fichero siempre cumple el contrato.
     #   Comprobacion: tests/test_artefacto.py::test_guardar_* y test_contenido_del_manifiesto
-    raise NotImplementedError("TODO 2: guardar_artefacto")
+
+    carpeta.mkdir(parents=True, exist_ok=True)
+    joblib.dump(modelo,carpeta / NOMBRE_MODELO)
+    manifiesto = Manifiesto(
+        version_modelo = version, 
+        fecha_entrenamiento =datetime.now(timezone.utc), 
+        variables = VARIABLES,
+        metricas = metricas,
+        version_sklearn = sklearn.__version__)
+    #manifiesto.model_dump_json(indent=2)
+    (carpeta / NOMBRE_MANIFIESTO).write_text(manifiesto.model_dump_json(indent=2), encoding="utf-8")
+
+    return carpeta 
 
 
 def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
@@ -67,16 +83,30 @@ def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
     #   Manifiesto.model_validate_json (un manifiesto incompleto debe fallar
     #   con ValidationError, no mas tarde con un KeyError).
     #   Comprobacion: tests/test_artefacto.py::test_leer_manifiesto_*
-    raise NotImplementedError("TODO 3: leer_manifiesto")
-
+    ruta = carpeta / NOMBRE_MANIFIESTO
+    if not ruta.exists(): 
+        raise FileNotFoundError(f"El manifiesto no existe en {ruta} se crea con 'uv run entrenar'")
+    with open(ruta,"r") as lecturamanifiesto: 
+        contenido_manifiesto = lecturamanifiesto.read()
+    return Manifiesto.model_validate_json(contenido_manifiesto)
+    
 
 def cargar_artefacto(carpeta: Path = RUTA_ARTEFACTO) -> Artefacto:
     """Lee el manifiesto, comprueba que es compatible y carga el modelo."""
     # TODO 4: en este orden:
     #   1) lee el manifiesto;
+    manifiesto = leer_manifiesto(carpeta)
     #   2) si sus variables no son exactamente VARIABLES (mismo orden), lanza
     #      ArtefactoIncompatible explicando la diferencia;
+    variables_del_manifiesto = manifiesto.model_dump()
+    if  variables_del_manifiesto["variables"] != VARIABLES: 
+        raise ArtefactoIncompatible(f"Variables del manifiesto {variables_del_manifiesto} no coinciden con las del codigo {VARIABLES}")
     #   3) si falta model.joblib, FileNotFoundError ("uv run entrenar");
+    ruta_modelo = carpeta/NOMBRE_MODELO
+
+    if not ruta_modelo.exists():
+        raise FileNotFoundError(f"El modelo no existe en {ruta_modelo}. Se crea con 'uv run entrenar'") 
     #   4) devuelve Artefacto(modelo=..., manifiesto=...).
     #   Comprobacion: tests/test_artefacto.py::test_ida_y_vuelta_* y test_cargar_*
-    raise NotImplementedError("TODO 4: cargar_artefacto")
+    modelo = joblib.load(ruta_modelo)
+    return Artefacto(modelo = modelo, manifiesto = manifiesto)
