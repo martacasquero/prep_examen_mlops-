@@ -30,6 +30,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with open(args.input, encoding="utf-8") as fichero:
             datos = json.load(fichero)
+        reserva = ReservaEntrada(**datos)
+        prediccion = predecir(reserva)
+        print (prediccion.model_dump_json(indent=2))
+        return 0 
+    except ValidationError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
     except (OSError, json.JSONDecodeError) as error:
         print(f"Error: no se puede leer {args.input}: {error}", file=sys.stderr)
         return 1
@@ -40,7 +47,6 @@ def main(argv: list[str] | None = None) -> int:
     #   nada en stdout). Si es valida, llama a predecir() e imprime el
     #   resultado en JSON (investiga model_dump_json) y devuelve 0.
     #   Comprobacion: tests/test_cli.py
-    raise NotImplementedError("TODO 7: validar la entrada y predecir")
 
 
 if __name__ == "__main__":
