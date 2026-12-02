@@ -7,7 +7,9 @@ from reservas.schemas import PrediccionSalida, ReservaEntrada
 
 router = APIRouter(tags=["prediccion"])
 
-
+@router.post("/predict")
+def predict(entrada: ReservaEntrada, modelo: ArtefactoDep) -> PrediccionSalida: 
+    return predecir(entrada,modelo)
 # TODO 4: ruta POST /predict.
 #   - Entrada: el cuerpo JSON se valida con ReservaEntrada (basta con declarar
 #     un parametro de ese tipo).
