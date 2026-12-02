@@ -13,6 +13,9 @@ app = FastAPI(
     version="0.6.0",
 )
 
+app.include_router(health.router)
+app.include_router(predict.router)  
+
 # TODO 1: registra en `app` los routers de health y predict (investiga
 #   app.include_router). Sin esto las rutas existen en su fichero pero la API
 #   no las expone: responderian 404.
